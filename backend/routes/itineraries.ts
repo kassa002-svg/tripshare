@@ -318,6 +318,24 @@ router.patch("/:id/map", authenticate, async (req: Request, res: Response) => {
   res.json(updated);
 });
 
+router.delete("/:id/map", authenticate, async (req: Request, res: Response) => {
+  const itineraries = getDB().collection<Itinerary>("itineraries");
+
+  const itinerary = await itineraries.findOne({ id: req.params.id });
+  if (!itinerary) {
+    res.status(404).json({ error: "Itinerary does not exist" });
+    return;
+  }
+  if (itinerary.authorId !== req.session.userId) {
+    res.status(403).json({ error: "You can only delete your own itineraries" });
+    return;
+  }
+
+  await itineraries.deleteOne({ id: itinerary.id });
+
+  res.sendStatus(204);
+});
+
   const updatedItinerary: Itinerary = {
     ...existing,
     authorId: req.body.authorId ?? old.authorId,
