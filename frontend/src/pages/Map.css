@@ -139,3 +139,36 @@
   color: #6b7280;
   font-size: 0.875rem;
 }
+
+.search-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.search-card-confirm {
+  margin-right: auto;
+  color: #dc2626;
+  font-size: 0.8125rem;
+}
+
+.btn-danger {
+  padding: 4px 10px;
+  border: none;
+  border-radius: 6px;
+  background: #dc2626;
+  color: white;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-danger:hover {
+  background: #b91c1c;
+}
+
+.btn-small {
+  padding: 3px 10px;
+  font-size: 0.8125rem;
+}

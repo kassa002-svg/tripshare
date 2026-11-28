@@ -267,6 +267,38 @@ router.patch("/:id", authenticate, async (req: Request, res: Response) => {
     },
   );
 
+  const updatedItinerary: Itinerary = {
+    ...existing,
+    authorId: req.body.authorId ?? old.authorId,
+    title: req.body.title ?? old.title,
+    description: req.body.description ?? old.description,
+    items,
+    likes: old.likes,
+    likesCount: old.likesCount,
+    copiedFrom: req.body.copiedFrom ?? old.copiedFrom,
+    updatedAt: now,
+  };
+
+  await getDB()
+    .collection<Itinerary>("itineraries")
+    .replaceOne({ id: req.params.id }, updatedItinerary);
+
+  res.json(updatedItinerary);
+});
+
+router.delete("/:id", authenticate, async (req: Request, res: Response) => {
+  const result = await getDB()
+    .collection<Itinerary>("itineraries")
+    .deleteOne({ id: req.params.id });
+
+  if (result.deletedCount === 0) {
+    res.status(404).json({ error: "Itinerary does not exist" });
+    return;
+  }
+
+  res.sendStatus(204);
+});
+
 router.patch("/:id/map", authenticate, async (req: Request, res: Response) => {
   const body = req.body as CreateItineraryBody;
   const itineraries = getDB().collection<Itinerary>("itineraries");
@@ -332,38 +364,6 @@ router.delete("/:id/map", authenticate, async (req: Request, res: Response) => {
   }
 
   await itineraries.deleteOne({ id: itinerary.id });
-
-  res.sendStatus(204);
-});
-
-  const updatedItinerary: Itinerary = {
-    ...existing,
-    authorId: req.body.authorId ?? old.authorId,
-    title: req.body.title ?? old.title,
-    description: req.body.description ?? old.description,
-    items,
-    likes: old.likes,
-    likesCount: old.likesCount,
-    copiedFrom: req.body.copiedFrom ?? old.copiedFrom,
-    updatedAt: now,
-  };
-
-  await getDB()
-    .collection<Itinerary>("itineraries")
-    .replaceOne({ id: req.params.id }, updatedItinerary);
-
-  res.json(updatedItinerary);
-});
-
-router.delete("/:id", authenticate, async (req: Request, res: Response) => {
-  const result = await getDB()
-    .collection<Itinerary>("itineraries")
-    .deleteOne({ id: req.params.id });
-
-  if (result.deletedCount === 0) {
-    res.status(404).json({ error: "Itinerary does not exist" });
-    return;
-  }
 
   res.sendStatus(204);
 });

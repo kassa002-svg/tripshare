@@ -4,6 +4,7 @@ import type { CreateItineraryBody, NewItineraryItem, Itinerary } from "backend/m
 import { API_BASE } from "@/apiBase";
 import ProfileNavbar from "@/components/ProfileNavbar";
 import "./Map.css";
+import { toLatLng } from "backend/models/geo";
 
 function readApiKey(): string | undefined {
   try {
@@ -50,6 +51,8 @@ function ItineraryBuilder() {
   const [error, setError] = useState("");
   const [results, setResults] = useState<Itinerary[]>([]);
   const [searchMessage, setSearchMessage] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
+
   const map = useMap();
 
   async function handleMapClick(event: MapMouseEvent) {
@@ -89,6 +92,7 @@ function ItineraryBuilder() {
     setStops([]);
     setTitle("");
     setError("");
+    setEditingId(null);
     setPanel("closed");
   }
 
@@ -157,6 +161,44 @@ function ItineraryBuilder() {
     }
   }
 
+  function startEdit(itinerary: Itinerary){
+    const savedStops = [...itinerary.items].sort((a, b) => a.order - b.order);
+
+    setStops(savedStops.map((item) => ({
+      placeId: item.placeId,
+      name: item.name,
+      address: item.address,
+      category: item.category,
+      description: item.description,
+      location: toLatLng(item.location),
+    })));
+    setTitle(itinerary.title);
+    setEditingId(itinerary.id);
+    setError("");
+    setPanel("builder");
+  }
+
+  async function deleteItinerary(id: string){
+    try {
+      const res = await fetch(`${API_BASE}/api/itineraries/${id}/map`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        setSearchMessage(data.error ?? "Could not delete the itinerary.");
+        return;
+      }
+
+      const remaining = results.filter((itinerary) => itinerary.id !== id);
+      setResults(remaining);
+      setSearchMessage(remaining.length === 0 ? "You have no saved itineraries." : "");
+    } catch {
+      setSearchMessage("Could not reach the backend.");
+    }
+  }
+
   async function saveItinerary() {
     if (title.trim() === "") {
       setError("Please give your itinerary a title.");
@@ -165,9 +207,13 @@ function ItineraryBuilder() {
 
     const body: CreateItineraryBody = { title: title.trim(), description: "", items: stops };
 
+    const url = editingId
+      ? `${API_BASE}/api/itineraries/${editingId}/map`
+      : `${API_BASE}/api/itineraries`;
+
     try {
-      const res = await fetch(`${API_BASE}/api/itineraries`, {
-        method: "POST",
+      const res = await fetch(url, {
+        method: editingId ? "PATCH" : "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -183,7 +229,12 @@ function ItineraryBuilder() {
         return;
       }
 
-      resetItinerary();
+      if(editingId){
+        openOwned();
+      } else{
+        resetItinerary();
+      }
+
     } catch {
       setError("Could not reach the backend.");
     }
@@ -211,7 +262,8 @@ function ItineraryBuilder() {
         </div>
       </div>
 
-      {panel === "builder" && (<ItinerarySidebar title={title} stops={stops} error={error}
+      {panel === "builder" && (<ItinerarySidebar heading={editingId? "Edit itinerary" : "New itinerary"} 
+          title={title} stops={stops} error={error}
           onTitleChange={(newTitle) => {
             setTitle(newTitle);
             setError("");
@@ -232,6 +284,8 @@ function ItineraryBuilder() {
           results={results} 
           message={searchMessage}
           onClose={() => setPanel("closed")}
+          onEdit={startEdit}
+          onDelete={deleteItinerary}
         />
       )}
     </div>
@@ -259,6 +313,7 @@ function PlacePopup({ place, onAdd, onClose }: PlacePopupProps) {
 }
 
 type ItinerarySidebarProps = {
+  heading: string;
   title: string;
   stops: NewItineraryItem[];
   error: string;
@@ -267,11 +322,11 @@ type ItinerarySidebarProps = {
   onClose: () => void;
 };
 
-function ItinerarySidebar({ title, stops, error, onTitleChange, onSave, onClose }: ItinerarySidebarProps) {
+function ItinerarySidebar({ heading, title, stops, error, onTitleChange, onSave, onClose }: ItinerarySidebarProps) {
   return (
     <aside className="sidebar">
       <div className="sidebar-header">
-        <h2 className="sidebar-heading">New itinerary</h2>
+        <h2 className="sidebar-heading">{heading}</h2>
         <button className="btn-close" onClick={onClose}>
           Close
         </button>
@@ -304,9 +359,11 @@ type SearchSidebarProps = {
   results: Itinerary[];
   message: string;
   onClose: () => void;
+  onEdit?: (itinerary: Itinerary) => void;
+  onDelete?: (id: string) => void;
 };
 
-function SearchSidebar({ results, message, onClose, heading }: SearchSidebarProps) {
+function SearchSidebar({ results, message, onClose, heading, onEdit, onDelete }: SearchSidebarProps) {
   return (
     <aside className="sidebar">
       <div className="sidebar-header">
@@ -320,7 +377,7 @@ function SearchSidebar({ results, message, onClose, heading }: SearchSidebarProp
 
       <div className="search-list">
         {results.map((itinerary) => (
-          <SearchCard key={itinerary.id} itinerary={itinerary} />
+          <SearchCard key={itinerary.id} itinerary={itinerary} onEdit={onEdit} onDelete={onDelete} />
         ))}
       </div>
     </aside>
@@ -329,9 +386,13 @@ function SearchSidebar({ results, message, onClose, heading }: SearchSidebarProp
 
 type SearchCardProps = {
   itinerary: Itinerary;
+  onEdit?: (Itinerary: Itinerary) => void;
+  onDelete?: (id: string) => void;
 };
 
-function SearchCard({ itinerary }: SearchCardProps) {
+function SearchCard({ itinerary, onEdit, onDelete }: SearchCardProps) {
+  const [confirming, setConfirming] = useState(false);
+
   return (
     <div className="search-card">
       <p className="search-card-title">{itinerary.title}</p>
@@ -340,6 +401,31 @@ function SearchCard({ itinerary }: SearchCardProps) {
           <li key={item.id}>{item.name}</li>
         ))}
       </ol>
+
+      {onEdit && onDelete && (
+        <div className="search-card-actions">
+          {confirming ? (
+            <>
+              <span className="search-card-confirm">Delete this itinerary?</span>
+              <button className="btn-danger btn-small" onClick={() => onDelete?.(itinerary.id)}>
+                Delete
+              </button>
+              <button className="btn-close btn-small" onClick={() => setConfirming(false)}>
+                Cancel
+              </button>
+            </>
+          ) : (
+            <>
+              <button className="btn-close btn-small" onClick={() => onEdit?.(itinerary)}>
+                Edit
+              </button>
+              <button className="btn-danger btn-small" onClick={() => setConfirming(true)}>
+                Delete
+              </button>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }
