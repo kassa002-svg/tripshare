@@ -8,6 +8,7 @@ import { SessionProvider, useSession } from "./Session";
 import Profile from "./pages/Profile";
 import LoginUI from "./pages/Login";
 import Signup from "./pages/Signup";
+import Friend from "./components/Friend";
 
 function AppContent() {
   const path = window.location.pathname;
@@ -23,6 +24,8 @@ function AppContent() {
     return <MapPage />;
   if (path === "/feed")
     return <FeedPage />;
+  if (path === "/friends")
+    return <Friend />;
   if (path === "/profile")
     return <Profile />;
   if (path.startsWith("/profile/"))

@@ -18,6 +18,8 @@ function readPhoto(photo: File) {
 
 function EditableProfile() {
   const { user, error, signOut } = useSession();
+  const [publishedItineraries, setPublishedItineraries] = useState<Itinerary[]>([]);
+  const [itinerariesLoading, setItinerariesLoading] = useState(false);
   const [editing, setEditing] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [bio, setBio] = useState("");
@@ -31,6 +33,32 @@ function EditableProfile() {
       setBio(user.bio);
       setPassword("");
     }
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+
+    const controller = new AbortController();
+    setItinerariesLoading(true);
+    fetch(`${API_BASE}/api/itineraries?authorId=${encodeURIComponent(user.id)}`, {
+      credentials: "include",
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not load itineraries");
+        const data: unknown = await response.json();
+        if (!Array.isArray(data)) throw new Error("Could not load itineraries");
+        setPublishedItineraries(data as Itinerary[]);
+      })
+      .catch((requestError) => {
+        if (requestError instanceof DOMException && requestError.name === "AbortError") return;
+        setPublishedItineraries([]);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setItinerariesLoading(false);
+      });
+
+    return () => controller.abort();
   }, [user]);
 
   async function saveProfile(event: React.FormEvent) {
@@ -159,6 +187,20 @@ function EditableProfile() {
             </div>
 
           </section>
+          <section className="profilePublishedTrips">
+            <h2>Published itineraries</h2>
+            {itinerariesLoading ? (
+              <p>Loading</p>
+            ) : publishedItineraries.length === 0 ? (
+              <p>No published itineraries yet.</p>
+            ) : (
+              <div className="profileItineraryList">
+                {publishedItineraries.map((itinerary) => (
+                  <ItineraryCard key={itinerary.id} itinerary={itinerary} />
+                ))}
+              </div>
+            )}
+          </section>
           </>      
         )}
       </main>
@@ -174,8 +216,12 @@ type PublicProfile = {
 };
 
 function TravelerProfile({ profileId }: { profileId: string }) {
+  const { user: currentUser } = useSession();
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [itineraries, setItineraries] = useState<Itinerary[]>([]);
+  const [following, setFollowing] = useState(false);
+  const [followLoading, setFollowLoading] = useState(false);
+  const [followError, setFollowError] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -184,15 +230,24 @@ function TravelerProfile({ profileId }: { profileId: string }) {
 
     async function loadTravelerProfile() {
       try {
-        const [profileResponse, itinerariesResponse] = await Promise.all([
-          fetch(`${API_BASE}/api/users/${encodeURIComponent(profileId)}`, {
+        const profileRequest = fetch(`${API_BASE}/api/users/${encodeURIComponent(profileId)}`, {
+          credentials: "include",
+          signal: controller.signal,
+        });
+        const itinerariesRequest = fetch(`${API_BASE}/api/itineraries?authorId=${encodeURIComponent(profileId)}`, {
+          credentials: "include",
+          signal: controller.signal,
+        });
+        const followStatusRequest = currentUser && currentUser.id !== profileId
+          ? fetch(`${API_BASE}/api/users/${encodeURIComponent(profileId)}/follow-status`, {
             credentials: "include",
             signal: controller.signal,
-          }),
-          fetch(`${API_BASE}/api/itineraries?authorId=${encodeURIComponent(profileId)}`, {
-            credentials: "include",
-            signal: controller.signal,
-          }),
+          })
+          : Promise.resolve(null);
+        const [profileResponse, itinerariesResponse, followResponse] = await Promise.all([
+          profileRequest,
+          itinerariesRequest,
+          followStatusRequest,
         ]);
 
         if (!profileResponse.ok || !itinerariesResponse.ok) {
@@ -207,6 +262,10 @@ function TravelerProfile({ profileId }: { profileId: string }) {
 
         setProfile(profileData as PublicProfile);
         setItineraries(itinerariesData as Itinerary[]);
+        if (followResponse?.ok) {
+          const followData = await followResponse.json();
+          setFollowing(followData.following === true);
+        }
       } catch (requestError) {
         if (requestError instanceof DOMException && requestError.name === "AbortError") return;
         setError(requestError instanceof Error ? requestError.message : "Could not load profile");
@@ -217,7 +276,28 @@ function TravelerProfile({ profileId }: { profileId: string }) {
 
     loadTravelerProfile();
     return () => controller.abort();
-  }, [profileId]);
+  }, [currentUser, profileId]);
+
+  async function changeFollowing() {
+    if (!profile || followLoading) return;
+    setFollowLoading(true);
+    setFollowError("");
+    try {
+      const response = await fetch(`${API_BASE}/api/users/${encodeURIComponent(profile.id)}/follow`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ following: !following }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not update following");
+      setFollowing(data.following === true);
+    } catch (requestError) {
+      setFollowError(requestError instanceof Error ? requestError.message : "Could not update following");
+    } finally {
+      setFollowLoading(false);
+    }
+  }
 
   if (loading) {
     return <><ProfileNavbar /><main className="profilePage"><p>Loading </p></main></>;
@@ -242,6 +322,14 @@ function TravelerProfile({ profileId }: { profileId: string }) {
           </div>
           <h3>About me</h3>
           <p className="profileBio">{profile.bio || "No bio yet."}</p>
+          {currentUser && currentUser.id !== profile.id && (
+            <div className="profileActions">
+              <button type="button" onClick={changeFollowing} disabled={followLoading}>
+                {followLoading ? "Saving" : following ? "Unfollow" : "Follow"}
+              </button>
+              {followError && <p role="alert">{followError}</p>}
+            </div>
+          )}
         </section>
 
         <section className="profilePublishedTrips">
