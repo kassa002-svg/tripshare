@@ -68,8 +68,32 @@ export async function ensureItineraryIndexes(): Promise<void> {
 export const getUserById = (id: string): Promise<User | null> => runDB("get user by id", (database) => database.collection<User>("users").findOne({ id }));
 export const getUserByEmail = (email: string): Promise<User | null> => runDB("get user by email", (database) => database.collection<User>("users").findOne({ email }));
 export const getUserByGoogleId = (googleId: string): Promise<User | null> => runDB("get user by Google id", (database) => database.collection<User>("users").findOne({ googleId }));
-export const getPublicUserById = (id: string): Promise<Omit<User, "passwordHash"> | null> => runDB("get public user", (database) => database.collection<User>("users").findOne({ id }, { projection: { _id: 0, passwordHash: 0 } }));
+export const getPublicUserById = (id: string): Promise<Pick<User, "id" | "displayName" | "avatar" | "bio"> | null> => runDB("get public user", (database) => database.collection<User>("users").findOne({ id }, { projection: { _id: 0, id: 1, displayName: 1, avatar: 1, bio: 1 } }));
+export const searchPublicUsers = (displayName: string): Promise<Pick<User, "id" | "displayName" | "avatar" | "bio">[]> => runDB("search public users", (database) => {
+  const escapedDisplayName = displayName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return database.collection<User>("users").find(
+    { displayName: { $regex: escapedDisplayName, $options: "i" } },
+  { projection: { _id: 0, id: 1, displayName: 1, avatar: 1, bio: 1 } },
+  ).limit(20).toArray();
+});
+export const listPublicUsersByIds = (ids: string[]): Promise<Pick<User, "id" | "displayName" | "avatar" | "bio">[]> => runDB("list public users", (database) => database.collection<User>("users").find(
+  { id: { $in: ids } },
+  { projection: { _id: 0, id: 1, displayName: 1, avatar: 1, bio: 1 } },
+).toArray());
+export const listFollowerUsers = (userId: string): Promise<Pick<User, "id" | "displayName" | "avatar" | "bio">[]> => runDB("list followers", (database) => database.collection<User>("users").find(
+  { following: userId },
+  { projection: { _id: 0, id: 1, displayName: 1, avatar: 1, bio: 1 } },
+).toArray());
+export const setUserFollowing = (userId: string, targetUserId: string, following: boolean): Promise<User | null> => runDB(
+  "set user following",
+  (database) => database.collection<User>("users").findOneAndUpdate(
+    { id: userId },
+    following ? { $addToSet: { following: targetUserId } } : { $pull: { following: targetUserId } },
+    { returnDocument: "after", projection: { _id: 0, following: 1 } },
+  ),
+);
 export const getCommentAuthorNames = (ids: string[]): Promise<Pick<User, "id" | "displayName">[]> => runDB("get comment authors", (database) => database.collection<User>("users").find({ id: { $in: ids } }, { projection: { _id: 0, id: 1, displayName: 1 } }).toArray());
+export const getCommentAuthors = (ids: string[]): Promise<Pick<User, "id" | "displayName" | "avatar">[]> => runDB("get comment authors with avatars", (database) => database.collection<User>("users").find({ id: { $in: ids } }, { projection: { _id: 0, id: 1, displayName: 1, avatar: 1 } }).toArray());
 export const createUser = (user: User): Promise<void> => runDB("create user", async (database) => { await database.collection<User>("users").insertOne(user); });
 export const updateUserProfile = (id: string, updates: Pick<User, "displayName" | "bio" | "updatedAt"> & Partial<Pick<User, "passwordHash">>): Promise<Partial<User> | null> => runDB("update user profile", (database) => database.collection<User>("users").findOneAndUpdate({ id }, { $set: updates }, { returnDocument: "after", projection: { passwordHash: 0, googleId: 0, _id: 0 } }));
 

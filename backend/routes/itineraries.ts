@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { ObjectId } from "mongodb";
-import { countComments, createComment, createItinerary, deleteItinerary, getCommentAuthorNames, getItineraryById, hasItinerary, listComments, listItineraries, listNearbyItineraries, listUserItineraries, toggleItineraryLike, setItinerary } from "../db";
+import { countComments, createComment, createItinerary, deleteItinerary, getCommentAuthors, getCommentAuthorNames, getItineraryById, hasItinerary, listComments, listItineraries, listNearbyItineraries, listUserItineraries, toggleItineraryLike, setItinerary } from "../db";
 const router = Router();
 
 import { authenticate } from "../middleware/authenticate";
@@ -31,12 +31,14 @@ router.get("/:id/comments", async (req: Request, res: Response) => {
 
   const comments = await listComments(itineraryId);
   const authorIds = [...new Set(comments.map((comment) => comment.authorId))];
-  const authors = await getCommentAuthorNames(authorIds);
+  const authors = await getCommentAuthors(authorIds);
   const usernamesById = new Map(authors.map((author) => [author.id, author.displayName]));
+  const avatarsById = new Map(authors.map((author) => [author.id, author.avatar]));
 
   res.json(comments.map((comment) => ({
     ...comment,
     username: comment.username || usernamesById.get(comment.authorId) || "Former traveler",
+    avatar: avatarsById.get(comment.authorId) || null,
   })));
 });
 
@@ -68,10 +70,10 @@ router.post("/:id/comments", authenticate, async (req: Request, res: Response) =
     id: new ObjectId().toHexString(), itineraryId, itemId,
     authorId: req.session.userId!, username: "", text, createdAt: now, updatedAt: now,
   };
-  const authors = await getCommentAuthorNames([comment.authorId]);
+  const authors = await getCommentAuthors([comment.authorId]);
   comment.username = authors[0]?.displayName || "Traveler";
   await createComment(comment);
-  res.status(201).json(comment);
+  res.status(201).json({ ...comment, avatar: authors[0]?.avatar || null });
 });
 
 router.post("/", authenticate, async (req: Request, res: Response) => {
@@ -116,8 +118,11 @@ router.post("/", authenticate, async (req: Request, res: Response) => {
   res.status(201).json({ message: "Itinerary saved", id: itineraryId });
 });
 
-router.get("/", async (_req: Request, res: Response) => {
-  const itineraries = await listItineraries();
+router.get("/", async (req: Request, res: Response) => {
+  const authorId = typeof req.query.authorId === "string" ? req.query.authorId : undefined;
+  const itineraries = authorId
+    ? await listUserItineraries(authorId)
+    : await listItineraries();
 
   res.json(itineraries);
 });
