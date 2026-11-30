@@ -88,6 +88,11 @@ function ItineraryBuilder() {
     setError("");
   }
 
+  function removeStop(index: number){
+    setStops(stops.filter((_, i) => i !== index));
+    setError("");
+  }
+
   function resetItinerary() {
     setStops([]);
     setTitle("");
@@ -268,6 +273,7 @@ function ItineraryBuilder() {
             setTitle(newTitle);
             setError("");
           }}
+          onRemoveStop={removeStop}
           onSave={saveItinerary}
           onClose={resetItinerary}
         />
@@ -320,9 +326,10 @@ type ItinerarySidebarProps = {
   onTitleChange: (title: string) => void;
   onSave: () => void;
   onClose: () => void;
+  onRemoveStop: (index: number) => void;
 };
 
-function ItinerarySidebar({ heading, title, stops, error, onTitleChange, onSave, onClose }: ItinerarySidebarProps) {
+function ItinerarySidebar({ heading, title, stops, error, onRemoveStop, onTitleChange, onSave, onClose }: ItinerarySidebarProps) {
   return (
     <aside className="sidebar">
       <div className="sidebar-header">
@@ -341,7 +348,15 @@ function ItinerarySidebar({ heading, title, stops, error, onTitleChange, onSave,
 
       <ol className="sidebar-stops">
         {stops.map((stop, index) => (
-          <li key={index}>{stop.name}</li>
+          <li key={index}>
+            <div className="sidebar-stop">
+              <span>{stop.name}</span>
+              <button
+                className="btn-remove"
+                onClick={() => onRemoveStop(index)}
+                > &times; </button>
+            </div>
+          </li>
         ))}
       </ol>
 
