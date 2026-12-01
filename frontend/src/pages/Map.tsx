@@ -101,6 +101,22 @@ function ItineraryBuilder() {
     setPanel("closed");
   }
 
+  function startCustomize(itinerary: Itinerary){
+    setStops(itinerary.items.map((item) => ({
+      placeId: item.placeId,
+      name: item.name,
+      address: item.address,
+      category: item.category,
+      description: item.description,
+      location: toLatLng(item.location),
+    })));
+
+    setTitle(itinerary.title);
+    setEditingId(null);
+    setError("");
+    setPanel("builder");
+  }
+
   async function openSearch() {
     resetItinerary();
     setPanel("search");
@@ -167,9 +183,7 @@ function ItineraryBuilder() {
   }
 
   function startEdit(itinerary: Itinerary){
-    const savedStops = [...itinerary.items].sort((a, b) => a.order - b.order);
-
-    setStops(savedStops.map((item) => ({
+    setStops(itinerary.items.map((item) => ({
       placeId: item.placeId,
       name: item.name,
       address: item.address,
@@ -283,6 +297,7 @@ function ItineraryBuilder() {
           results={results}
           message={searchMessage}
           onClose={() => setPanel("closed")}
+          onCustomize={startCustomize}
         />
       )}
 
@@ -376,9 +391,10 @@ type SearchSidebarProps = {
   onClose: () => void;
   onEdit?: (itinerary: Itinerary) => void;
   onDelete?: (id: string) => void;
+  onCustomize?: (itinerary: Itinerary) => void;
 };
 
-function SearchSidebar({ results, message, onClose, heading, onEdit, onDelete }: SearchSidebarProps) {
+function SearchSidebar({ results, message, onClose, heading, onEdit, onDelete, onCustomize }: SearchSidebarProps) {
   return (
     <aside className="sidebar">
       <div className="sidebar-header">
@@ -392,7 +408,7 @@ function SearchSidebar({ results, message, onClose, heading, onEdit, onDelete }:
 
       <div className="search-list">
         {results.map((itinerary) => (
-          <SearchCard key={itinerary.id} itinerary={itinerary} onEdit={onEdit} onDelete={onDelete} />
+          <SearchCard key={itinerary.id} itinerary={itinerary} onEdit={onEdit} onDelete={onDelete} onCustomize={onCustomize} />
         ))}
       </div>
     </aside>
@@ -403,9 +419,10 @@ type SearchCardProps = {
   itinerary: Itinerary;
   onEdit?: (Itinerary: Itinerary) => void;
   onDelete?: (id: string) => void;
+  onCustomize?: (itinerary: Itinerary) => void;
 };
 
-function SearchCard({ itinerary, onEdit, onDelete }: SearchCardProps) {
+function SearchCard({ itinerary, onEdit, onDelete, onCustomize }: SearchCardProps) {
   const [confirming, setConfirming] = useState(false);
 
   return (
@@ -439,6 +456,14 @@ function SearchCard({ itinerary, onEdit, onDelete }: SearchCardProps) {
               </button>
             </>
           )}
+        </div>
+      )}
+
+      {onCustomize && (
+        <div className="search-card-actions">
+          <button className="btn-close btn-small" onClick={() => onCustomize(itinerary)}>
+            Customize
+          </button>
         </div>
       )}
     </div>
