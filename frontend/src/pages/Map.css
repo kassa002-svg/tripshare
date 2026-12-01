@@ -68,6 +68,10 @@
   border-radius: 6px;
 }
 
+.sidebar-title-input::placeholder {
+  color: lightgray;
+}
+
 .sidebar-stops {
   list-style: decimal;
   padding-left: 20px;

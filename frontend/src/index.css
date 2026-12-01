@@ -237,6 +237,7 @@ code {
   justify-content: center;
   align-items: center;
   cursor: pointer;
+  transition: 0.1s ease-in;
 }
 
 .profileCircle img {
@@ -244,6 +245,10 @@ code {
   height: 100%;
   border-radius: 50%;
   object-fit: cover;
+}
+
+.profileCircle:hover {
+  background-color: rgb(133, 133, 133);
 }
 
 .profileDropdown {
