@@ -29,7 +29,7 @@ export default function ProfileNavbar() {
         <a href="/feed" className="starting:opacity-0 transition-opacity duration-500 hover:underline">
           Feed
         </a>
-        <a href="/" className="starting:opacity-0 transition-opacity duration-500 hover:underline">
+        <a href="/friends" className="starting:opacity-0 transition-opacity duration-500 hover:underline">
           Friends
         </a>
         {/*<button type="button" className="profileCircle"></button>*/}
