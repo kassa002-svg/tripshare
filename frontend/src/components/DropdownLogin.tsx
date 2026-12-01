@@ -12,12 +12,12 @@ export function DropDown({ avatar }: { avatar: string | null }) {
   }
 
   return (
-    <div className="profileDropdown">
+    <div className="profileDropdown starting:opacity-0 transition-opacity duration-500">
       <button onClick={() => setIsOpen(!isOpen)} className="profileCircle">
         {avatar && <img src={avatar} alt="Profile" />}
       </button>
       {isOpen && (
-        <div className="loginDropdown">
+        <div className="loginDropdown starting:-translate-y-1/8 transition-transform translate-y-0 duration-300">
           <a href="/profile" className="loginDropdownItem">
             My Profile
           </a>

@@ -8,9 +8,9 @@ export default function ProfileNavbar() {
     return (
       <div className="profileNavBar">
         <a href="/">
-          <h2 className="text-xl font-semibold">TripShare</h2>
+          <h2 className="text-xl font-semibold starting:opacity-0 transition-opacity duration-500">TripShare</h2>
         </a>
-        <a href="/signup" className="hover:underline">
+        <a href="/signup" className="hover:underline starting:opacity-0 transition-opacity duration-500">
           Sign up
         </a>
       </div>
@@ -20,20 +20,20 @@ export default function ProfileNavbar() {
   return (
     <div className="profileNavBar">
       <a href="/">
-        <h2 className="text-xl font-semibold">TripShare</h2>
+        <h2 className="text-xl font-semibold starting:opacity-0 transition-opacity duration-500">TripShare</h2>
       </a>
       <div className="flex flex-row items-center gap-4">
-        <a href="/map" className="hover:underline">
+        <a href="/map" className="starting:opacity-0 transition-opacity duration-500 hover:underline">
           Map
         </a>
-        <a href="/feed" className="hover:underline">
+        <a href="/feed" className="starting:opacity-0 transition-opacity duration-500 hover:underline">
           Feed
         </a>
-        <a href="/" className="hover:underline">
+        <a href="/" className="starting:opacity-0 transition-opacity duration-500 hover:underline">
           Friends
         </a>
         {/*<button type="button" className="profileCircle"></button>*/}
-        <Dropdown avatar={user.avatar} />
+        <Dropdown avatar={user.avatar}/>
       </div>
     </div>
   );

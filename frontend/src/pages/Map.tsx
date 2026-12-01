@@ -271,7 +271,7 @@ function ItinerarySidebar({ title, stops, error, onTitleChange, onSave, onClose 
   return (
     <aside className="sidebar">
       <div className="sidebar-header">
-        <h2 className="sidebar-heading">New itinerary</h2>
+        <h2 className="sidebar-heading">New Itinerary</h2>
         <button className="btn-close" onClick={onClose}>
           Close
         </button>
