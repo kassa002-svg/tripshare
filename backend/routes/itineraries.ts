@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { ObjectId } from "mongodb";
-import { countComments, createComment, createItinerary, deleteItinerary, getCommentAuthors, getCommentAuthorNames, getItineraryById, hasItinerary, listComments, listItineraries, listNearbyItineraries, listUserItineraries, toggleItineraryLike, setItinerary } from "../db";
+import { countComments, createComment, createItinerary, deleteItinerary, getCommentAuthors, getCommentAuthorNames, getItineraryById, hasItinerary, listComments, listItineraries, listNearbyItineraries, listUserItineraries, toggleItineraryLike, setItinerary, getDB } from "../db";
 const router = Router();
 
 import { authenticate } from "../middleware/authenticate";
@@ -234,6 +234,75 @@ router.delete("/:id", authenticate, async (req: Request, res: Response) => {
     res.status(404).json({ error: "Itinerary does not exist" });
     return;
   }
+
+  res.sendStatus(204);
+});
+
+router.patch("/:id/map", authenticate, async (req: Request, res: Response) => {
+  const body = req.body as CreateItineraryBody;
+  const itineraries = getDB().collection<Itinerary>("itineraries");
+
+  const old = await itineraries.findOne({ id: req.params.id });
+  if (!old) {
+    res.status(404).json({ error: "Itinerary does not exist" });
+    return;
+  }
+  if (old.authorId !== req.session.userId) {
+    res.status(403).json({ error: "You can only edit your own itineraries" });
+    return;
+  }
+  if (!body.title || !Array.isArray(body.items) || body.items.length === 0) {
+    res.status(400).json({ error: "Add a title and at least one stop" });
+    return;
+  }
+
+  const now = new Date().toISOString();
+
+  const items: ItineraryItem[] = body.items.map((item, index) => ({
+    id: new ObjectId().toHexString(),
+    itineraryId: old.id,
+    name: item.name,
+    description: item.description ?? "",
+    photoUrl: "",
+    placeId: item.placeId,
+    address: item.address,
+    location: toGeoPoint(item.location),
+    category: item.category,
+    order: index,
+    createdAt: now,
+    updatedAt: now,
+  }));
+
+    const updated = await itineraries.findOneAndUpdate(
+    { id: old.id },
+    {
+      $set: {
+        title: body.title,
+        description: body.description ?? old.description,
+        items,
+        updatedAt: now,
+      },
+    },
+    { projection: { _id: 0 }, returnDocument: "after" },
+  );
+
+  res.json(updated);
+});
+
+router.delete("/:id/map", authenticate, async (req: Request, res: Response) => {
+  const itineraries = getDB().collection<Itinerary>("itineraries");
+
+  const itinerary = await itineraries.findOne({ id: req.params.id });
+  if (!itinerary) {
+    res.status(404).json({ error: "Itinerary does not exist" });
+    return;
+  }
+  if (itinerary.authorId !== req.session.userId) {
+    res.status(403).json({ error: "You can only delete your own itineraries" });
+    return;
+  }
+
+  await itineraries.deleteOne({ id: itinerary.id });
 
   res.sendStatus(204);
 });
