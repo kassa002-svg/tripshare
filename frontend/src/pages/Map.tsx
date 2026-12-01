@@ -41,6 +41,7 @@ export default function MapPage() {
 }
 
 type Panel = "closed" | "builder" | "search" | "owned";
+type placePhoto = {url: string; author: string; authorUrl: string | null};
 
 function ItineraryBuilder() {
   const placesLib = useMapsLibrary("places");
@@ -52,6 +53,7 @@ function ItineraryBuilder() {
   const [results, setResults] = useState<Itinerary[]>([]);
   const [searchMessage, setSearchMessage] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [selectedPhoto, setSelectedPhoto] = useState<placePhoto | null>(null);
 
   const map = useMap();
 
@@ -67,7 +69,7 @@ function ItineraryBuilder() {
 
     const place = new placesLib.Place({ id: placeId });
     await place.fetchFields({
-      fields: ["displayName", "formattedAddress", "location", "primaryType"],
+      fields: ["displayName", "formattedAddress", "location", "primaryType", "photos"],
     });
 
     setSelected({
@@ -78,6 +80,14 @@ function ItineraryBuilder() {
       description: "",
       location: place.location?.toJSON() ?? latLng,
     });
+
+    const photo = place.photos?.[0];
+    const author = photo?.authorAttributions[0];
+    setSelectedPhoto(photo ? {
+      url: photo.getURI({maxWidth: 400}),
+      author: author?.displayName ?? "",
+      authorUrl: author?.uri ?? null,
+    } : null);
   }
 
   function addStop() {
@@ -268,7 +278,7 @@ function ItineraryBuilder() {
           onClick={handleMapClick}
           style={{ width: "100%", height: "100%" }}
         >
-          {selected && (<PlacePopup place={selected} onAdd={addStop} onClose={() => setSelected(null)} />)}
+          {selected && (<PlacePopup place={selected} photo={selectedPhoto} onAdd={addStop} onClose={() => setSelected(null)} />)}
         </Map>
 
         <div className="map-buttons">
@@ -317,17 +327,43 @@ type PlacePopupProps = {
   place: NewItineraryItem;
   onAdd: () => void;
   onClose: () => void;
+  photo: placePhoto | null;
 };
 
-function PlacePopup({ place, onAdd, onClose }: PlacePopupProps) {
+function PlacePopup({ place, photo, onAdd, onClose }: PlacePopupProps) {
   return (
-    <InfoWindow position={place.location} onCloseClick={onClose}>
+    <InfoWindow position={place.location} headerDisabled>
       <div className="place-popup">
-        <p className="place-popup-name">{place.name}</p>
-        <p className="place-popup-address">{place.address}</p>
-        <button className="btn-primary" onClick={onAdd}>
-          Add to itinerary
-        </button>
+        <div className="place-popup-header">
+          <div>
+            <p className="place-popup-name">{place.name}</p>
+            <p className="place-popup-address">{place.address}</p>
+          </div>
+        </div>
+
+        {photo && (
+          <>
+            <img className="place-popup-photo" src={photo.url} alt={place.name} />
+            {photo.author && (
+              <p className="place-popup-credit">
+                Photo:{" "}
+                {photo.authorUrl ? (
+                  <a href={photo.authorUrl} target="_blank" rel="noreferrer">
+                    {photo.author}
+                  </a>
+                ) : (
+                  photo.author
+                )}
+              </p>
+            )}
+          </>
+        )}
+
+        <div className="search-card-actions">
+          <button className="btn-primary" onClick={onAdd}>
+            Add to itinerary
+          </button>
+        </div>
       </div>
     </InfoWindow>
   );
