@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { ObjectId } from "mongodb";
-import { countComments, createComment, createItinerary, deleteItinerary, getCommentAuthors, getCommentAuthorNames, getItineraryById, hasItinerary, listComments, listItineraries, listNearbyItineraries, listUserItineraries, toggleItineraryLike, setItinerary } from "../db";
+import { countComments, createComment, createItinerary, deleteItinerary, getCommentAuthors, getCommentAuthorNames, getItineraryById, hasItinerary, listComments, listItineraries, listNearbyItineraries, listUserItineraries, toggleItineraryLike, setItinerary, getDB } from "../db";
 const router = Router();
 
 import { authenticate } from "../middleware/authenticate";
