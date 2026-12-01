@@ -1,7 +1,6 @@
 import { Router } from "express";
 import { googleAuth, login } from "../controllers/authController";
-import { getDB } from "../db";
-import { type User } from "../models/User"; 
+import { getUserById } from "../db";
 const router = Router();
 
 router.post("/google", googleAuth);
@@ -14,11 +13,14 @@ router.get("/me", async (req, res) => {
      return;
   }
 
-  const user = await getDB().collection<User>("users").findOne(
-    { id: req.session.userId },
-    { projection: { passwordHash: 0, _id: 0 }}
-  );
-  res.json({user})
+  const user = await getUserById(req.session.userId);
+  if (!user) {
+    res.json({ user: null });
+    return;
+  }
+
+  const { passwordHash, ...userWithoutPassword } = user;
+  res.json({ user: userWithoutPassword });
 });
 
 router.post("/logout", (req, res) => {

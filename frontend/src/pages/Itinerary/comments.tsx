@@ -52,7 +52,7 @@ export function CommentBox({ onSubmit, disabled = false }: CommentBoxProps) {
   );
 }
 
-type DisplayComment = Comment & { username?: string };
+type DisplayComment = Comment & { username?: string; avatar?: string | null };
 
 export function CommentView({ comment }: { comment: DisplayComment }) {
   const createdAt = new Intl.DateTimeFormat("en", {
@@ -62,14 +62,14 @@ export function CommentView({ comment }: { comment: DisplayComment }) {
 
   return (
     <article className="flex gap-3 border-t border-gray-100 py-5 first:border-0 first:pt-0">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-100 text-sm font-bold text-rose-700">
-        :)
-      </div>
+      <a href={`/profile/${comment.authorId}`} aria-label={`View ${comment.username || "traveler"}'s profile`} className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-rose-100 text-sm font-bold text-rose-700">
+        {comment.avatar ? <img src={comment.avatar} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" /> : ":)"}
+      </a>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-2">
-          <p className="text-sm font-semibold text-gray-900">
+          <a href={`/profile/${comment.authorId}`} className="text-sm font-semibold text-gray-900 hover:underline">
             {comment.username || comment.authorId}
-          </p>
+          </a>
           <time className="text-xs text-gray-400" dateTime={comment.createdAt}>
             {createdAt}
           </time>
