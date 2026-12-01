@@ -34,7 +34,10 @@ export function createApp(): Express {
   });
   const jsonParser = express.json();
   app.use((req, res, next) => {
-    if (req.method === "PATCH" && req.path === "/api/users/me") {
+    const itineraryImageRequest =
+      (req.method === "POST" && req.path === "/api/itineraries") ||
+      (req.method === "PATCH" && /^\/api\/itineraries\/[^/]+\/map$/.test(req.path));
+    if ((req.method === "PATCH" && req.path === "/api/users/me") || itineraryImageRequest) {
       next();
       return;
     }
