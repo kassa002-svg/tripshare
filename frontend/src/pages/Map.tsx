@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { APIProvider, InfoWindow, Map, useMap, useMapsLibrary, type MapMouseEvent, } from "@vis.gl/react-google-maps";
-import type { CreateItineraryBody, Itinerary, ItineraryImage, NewItineraryItem } from "backend/models/Itinerary";
+import type { CreateItineraryBody, Itinerary, ItineraryImage, NewItineraryItem } from "../../../backend/models/Itinerary";
 import { API_BASE } from "@/apiBase";
 import ProfileNavbar from "@/components/ProfileNavbar";
 import "./Map.css";
-import { toLatLng } from "backend/models/geo";
+import { toLatLng } from "../../../backend/models/geo";
 import ItineraryImagePicker from "@/components/ItineraryImagePicker";
 
 function readApiKey(): string | undefined {
@@ -377,7 +377,7 @@ function PlacePopup({ place, photo, onAdd, onClose }: PlacePopupProps) {
 
         <div className="search-card-actions">
           <button className="btn-primary" onClick={onAdd}>
-            Add to itinerary
+            Add to Itinerary
           </button>
         </div>
       </div>
@@ -439,7 +439,7 @@ function ItinerarySidebar({ heading, title, stops, existingImages, newImages, er
       />
 
       <button className="btn-primary btn-full" onClick={onSave}>
-        Save itinerary
+        Save Itinerary
       </button>
 
       {error && <p className="sidebar-error">{error}</p>}

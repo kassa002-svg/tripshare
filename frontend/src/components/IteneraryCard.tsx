@@ -1,4 +1,4 @@
-import type { Itinerary } from "backend/models/Itinerary";
+import type { Itinerary } from "../../../backend/models/Itinerary";
 import LikeButton from "./LikeButton";
 import { MessageCircle } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -51,7 +51,7 @@ export default function ItineraryCard({
   const coverImage = itinerary.images?.[0]?.url;
 
   return (
-    <div className="relative w-full rounded bg-white">
+    <div className="relative w-full rounded bg-white shadow-xl">
       {authorName && (
         <div className="px-5 pt-5 text-sm text-gray-500">
           By <a href={`/profile/${itinerary.authorId}`} className="font-medium text-gray-700 hover:underline">{authorName}</a>

@@ -3,7 +3,7 @@ import ProfileNavbar from "../components/ProfileNavbar";
 import { useSession } from "../Session";
 import { API_BASE } from "../apiBase";
 import ItineraryCard from "../components/IteneraryCard";
-import type { Itinerary } from "backend/models/Itinerary";
+import type { Itinerary } from "../../../backend/models/Itinerary";
 import "./Profile.css";
 
 
@@ -156,7 +156,8 @@ function EditableProfile() {
               <input
                 id="photo"
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept="image/jpeg,image/png,image/webp" 
+                className="profilePhotoInput"
                 onChange={(event) => setPhoto(event.target.files?.[0] ?? null)}
               />
               <p>JPG, PNG, or WebP up to 4 MB.</p>
@@ -188,7 +189,7 @@ function EditableProfile() {
 
           </section>
           <section className="profilePublishedTrips">
-            <h2>Published itineraries</h2>
+            <h1 className="profileItinearyText">Published Itineraries</h1>
             {itinerariesLoading ? (
               <p>Loading</p>
             ) : publishedItineraries.length === 0 ? (
@@ -308,7 +309,7 @@ function TravelerProfile({ profileId }: { profileId: string }) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 pb-6">
       <ProfileNavbar />
       <main className="profilePage">
         <h1 style={{ fontSize: "2rem", fontWeight: "bold", color: "black" }}>{profile.displayName}&apos;s profile</h1>
