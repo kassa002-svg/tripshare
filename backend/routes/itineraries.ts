@@ -1,6 +1,6 @@
-import { Router, type Request, type Response } from "express";
+import { json, Router, type Request, type Response } from "express";
 import { ObjectId } from "mongodb";
-import { countComments, createComment, createItinerary, deleteItinerary, getCommentAuthors, getCommentAuthorNames, getItineraryById, hasItinerary, listComments, listItineraries, listNearbyItineraries, listUserItineraries, toggleItineraryLike, setItinerary, getDB } from "../db";
+import { countComments, createComment, createItinerary, deleteItinerary, getCommentAuthors, getItineraryById, getDB, hasItinerary, listComments, listItineraries, listNearbyItineraries, listUserItineraries, toggleItineraryLike, setItinerary } from "../db";
 const router = Router();
 
 import { authenticate } from "../middleware/authenticate";
@@ -11,6 +11,7 @@ import type {
   ItineraryItem,
 } from "../models/Itinerary";
 import type { Comment } from "../models/Comment";
+import { deleteUploadedImages, removeUnusedItineraryImages, updateItineraryImages, uploadItineraryImages } from "../controllers/itineraryImageController";
 
 router.get("/:id/comments/count", async (req: Request, res: Response) => {
   const itineraryId = String(req.params.id);
@@ -76,7 +77,7 @@ router.post("/:id/comments", authenticate, async (req: Request, res: Response) =
   res.status(201).json({ ...comment, avatar: authors[0]?.avatar || null });
 });
 
-router.post("/", authenticate, async (req: Request, res: Response) => {
+router.post("/", authenticate, json({ limit: "30mb" }), async (req: Request, res: Response) => {
   const body = req.body as CreateItineraryBody;
 
   if (!body.title || !Array.isArray(body.items) || body.items.length === 0) {
@@ -106,6 +107,7 @@ router.post("/", authenticate, async (req: Request, res: Response) => {
       createdAt: now,
       updatedAt: now,
     })),
+    images: [],
     likes: [],
     likesCount: 0,
     copiedFrom: null,
@@ -113,7 +115,19 @@ router.post("/", authenticate, async (req: Request, res: Response) => {
     updatedAt: now,
   };
 
-  await createItinerary(itinerary);
+  const imageUpload = await uploadItineraryImages(body.images);
+  if ("error" in imageUpload) {
+    res.status(imageUpload.status).json({ error: imageUpload.error });
+    return;
+  }
+  itinerary.images = imageUpload.images;
+
+  try {
+    await createItinerary(itinerary);
+  } catch (error) {
+    await deleteUploadedImages(imageUpload.images);
+    throw error;
+  }
 
   res.status(201).json({ message: "Itinerary saved", id: itineraryId });
 });
@@ -180,9 +194,12 @@ router.patch("/:id", authenticate, async (req: Request, res: Response) => {
     res.status(404).json({ error: "Itinerary does not exist" });
     return;
   }
+  if (old.authorId !== req.session.userId) {
+    res.status(403).json({ error: "Only the itinerary owner can edit it" });
+    return;
+  }
 
   const now = new Date().toISOString();
-  const existing = old;
   const items: ItineraryItem[] = (req.body.items ?? old.items).map(
     (item: Partial<ItineraryItem>, index: number) => {
       const oldItem =
@@ -211,8 +228,8 @@ router.patch("/:id", authenticate, async (req: Request, res: Response) => {
   );
 
   const updatedItinerary: Itinerary = {
-    ...existing,
-    authorId: req.body.authorId ?? old.authorId,
+    ...old,
+    authorId: old.authorId,
     title: req.body.title ?? old.title,
     description: req.body.description ?? old.description,
     items,
@@ -228,17 +245,31 @@ router.patch("/:id", authenticate, async (req: Request, res: Response) => {
 });
 
 router.delete("/:id", authenticate, async (req: Request, res: Response) => {
-  const deleted = await deleteItinerary(String(req.params.id));
+  const itineraryId = String(req.params.id);
+  const itinerary = await getItineraryById(itineraryId);
+
+  if (!itinerary) {
+    res.status(404).json({ error: "Itinerary does not exist" });
+    return;
+  }
+  if (itinerary.authorId !== req.session.userId) {
+    res.status(403).json({ error: "Only the itinerary owner can delete it" });
+    return;
+  }
+
+  const deleted = await deleteItinerary(itineraryId);
 
   if (!deleted) {
     res.status(404).json({ error: "Itinerary does not exist" });
     return;
   }
 
+  await removeUnusedItineraryImages(itineraryId, itinerary.images ?? [], []);
+
   res.sendStatus(204);
 });
 
-router.patch("/:id/map", authenticate, async (req: Request, res: Response) => {
+router.patch("/:id/map", authenticate, json({ limit: "30mb" }), async (req: Request, res: Response) => {
   const body = req.body as CreateItineraryBody;
   const itineraries = getDB().collection<Itinerary>("itineraries");
 
@@ -273,18 +304,39 @@ router.patch("/:id/map", authenticate, async (req: Request, res: Response) => {
     updatedAt: now,
   }));
 
-    const updated = await itineraries.findOneAndUpdate(
-    { id: old.id },
-    {
-      $set: {
-        title: body.title,
-        description: body.description ?? old.description,
-        items,
-        updatedAt: now,
+  const imageUpdate = await updateItineraryImages(body.images, old.images ?? []);
+  if ("error" in imageUpdate) {
+    res.status(imageUpdate.status).json({ error: imageUpdate.error });
+    return;
+  }
+
+  let updated;
+  try {
+    updated = await itineraries.findOneAndUpdate(
+      { id: old.id },
+      {
+        $set: {
+          title: body.title,
+          description: body.description || old.description,
+          items,
+          images: imageUpdate.images,
+          updatedAt: now,
+        },
       },
-    },
-    { projection: { _id: 0 }, returnDocument: "after" },
-  );
+      { projection: { _id: 0 }, returnDocument: "after" },
+    );
+  } catch (error) {
+    await deleteUploadedImages(imageUpdate.newImages);
+    throw error;
+  }
+
+  if (!updated) {
+    await deleteUploadedImages(imageUpdate.newImages);
+    res.status(404).json({ error: "Itinerary does not exist" });
+    return;
+  }
+
+  await removeUnusedItineraryImages(old.id, old.images ?? [], imageUpdate.images);
 
   res.json(updated);
 });
@@ -303,6 +355,7 @@ router.delete("/:id/map", authenticate, async (req: Request, res: Response) => {
   }
 
   await itineraries.deleteOne({ id: itinerary.id });
+  await removeUnusedItineraryImages(itinerary.id, itinerary.images ?? [], []);
 
   res.sendStatus(204);
 });

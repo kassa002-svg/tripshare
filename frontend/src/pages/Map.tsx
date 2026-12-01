@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { APIProvider, InfoWindow, Map, useMap, useMapsLibrary, type MapMouseEvent, } from "@vis.gl/react-google-maps";
-import type { CreateItineraryBody, NewItineraryItem, Itinerary } from "backend/models/Itinerary";
+import type { CreateItineraryBody, Itinerary, ItineraryImage, NewItineraryItem } from "backend/models/Itinerary";
 import { API_BASE } from "@/apiBase";
 import ProfileNavbar from "@/components/ProfileNavbar";
 import "./Map.css";
 import { toLatLng } from "backend/models/geo";
+import ItineraryImagePicker from "@/components/ItineraryImagePicker";
 
 function readApiKey(): string | undefined {
   try {
@@ -54,7 +55,8 @@ function ItineraryBuilder() {
   const [searchMessage, setSearchMessage] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedPhoto, setSelectedPhoto] = useState<placePhoto | null>(null);
-
+  const [existingImages, setExistingImages] = useState<ItineraryImage[]>([]);
+  const [newImages, setNewImages] = useState<string[]>([]);
   const map = useMap();
 
   async function handleMapClick(event: MapMouseEvent) {
@@ -106,6 +108,8 @@ function ItineraryBuilder() {
   function resetItinerary() {
     setStops([]);
     setTitle("");
+    setExistingImages([]);
+    setNewImages([]);
     setError("");
     setEditingId(null);
     setPanel("closed");
@@ -122,6 +126,8 @@ function ItineraryBuilder() {
     })));
 
     setTitle(itinerary.title);
+    setExistingImages([]);
+    setNewImages([]);
     setEditingId(null);
     setError("");
     setPanel("builder");
@@ -202,6 +208,8 @@ function ItineraryBuilder() {
       location: toLatLng(item.location),
     })));
     setTitle(itinerary.title);
+    setExistingImages(itinerary.images ?? []);
+    setNewImages([]);
     setEditingId(itinerary.id);
     setError("");
     setPanel("builder");
@@ -234,7 +242,13 @@ function ItineraryBuilder() {
       return;
     }
 
-    const body: CreateItineraryBody = { title: title.trim(), description: "", items: stops };
+    const images = editingId ? [...existingImages, ...newImages] : newImages;
+    const body: CreateItineraryBody = {
+      title: title.trim(),
+      description: "",
+      items: stops,
+      images,
+    };
 
     const url = editingId
       ? `${API_BASE}/api/itineraries/${editingId}/map`
@@ -291,8 +305,8 @@ function ItineraryBuilder() {
         </div>
       </div>
 
-      {panel === "builder" && (<ItinerarySidebar heading={editingId? "Edit itinerary" : "New itinerary"} 
-          title={title} stops={stops} error={error}
+      {panel === "builder" && (<ItinerarySidebar heading={editingId ? "Edit itinerary" : "New itinerary"}
+          title={title} stops={stops} existingImages={existingImages} newImages={newImages} error={error}
           onTitleChange={(newTitle) => {
             setTitle(newTitle);
             setError("");
@@ -300,6 +314,8 @@ function ItineraryBuilder() {
           onRemoveStop={removeStop}
           onSave={saveItinerary}
           onClose={resetItinerary}
+          onExistingImagesChange={setExistingImages}
+          onNewImagesChange={setNewImages}
         />
       )}
 
@@ -373,14 +389,18 @@ type ItinerarySidebarProps = {
   heading: string;
   title: string;
   stops: NewItineraryItem[];
+  existingImages: ItineraryImage[];
+  newImages: string[];
   error: string;
   onTitleChange: (title: string) => void;
   onSave: () => void;
   onClose: () => void;
   onRemoveStop: (index: number) => void;
+  onExistingImagesChange: (images: ItineraryImage[]) => void;
+  onNewImagesChange: (images: string[]) => void;
 };
 
-function ItinerarySidebar({ heading, title, stops, error, onRemoveStop, onTitleChange, onSave, onClose }: ItinerarySidebarProps) {
+function ItinerarySidebar({ heading, title, stops, existingImages, newImages, error, onRemoveStop, onTitleChange, onSave, onClose, onExistingImagesChange, onNewImagesChange }: ItinerarySidebarProps) {
   return (
     <aside className="sidebar">
       <div className="sidebar-header">
@@ -410,6 +430,13 @@ function ItinerarySidebar({ heading, title, stops, error, onRemoveStop, onTitleC
           </li>
         ))}
       </ol>
+
+      <ItineraryImagePicker
+        existingImages={existingImages}
+        newImages={newImages}
+        onExistingImagesChange={onExistingImagesChange}
+        onNewImagesChange={onNewImagesChange}
+      />
 
       <button className="btn-primary btn-full" onClick={onSave}>
         Save itinerary

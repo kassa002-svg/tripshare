@@ -99,6 +99,10 @@ export const updateUserProfile = (id: string, updates: Pick<User, "displayName" 
 
 export const createItinerary = (itinerary: Itinerary): Promise<void> => runDB("create itinerary", async (database) => { await database.collection<Itinerary>("itineraries").insertOne(itinerary); });
 export const listItineraries = (): Promise<Itinerary[]> => runDB("list itineraries", (database) => database.collection<Itinerary>("itineraries").find({}).toArray());
+export const hasItineraryImageReference = (publicId: string, exceptItineraryId: string): Promise<boolean> => runDB("check itinerary image reference", async (database) => (await database.collection<Itinerary>("itineraries").findOne(
+  { id: { $ne: exceptItineraryId }, "images.publicId": publicId },
+  { projection: { _id: 1 } },
+)) !== null);
 export const listNearbyItineraries = (north: number, south: number, east: number, west: number): Promise<Itinerary[]> => runDB("list nearby itineraries", (database) => database.collection<Itinerary>("itineraries").find(
   { "items.location": { $geoWithin: { $geometry: { type: "Polygon", coordinates: [[[west, south], [east, south], [east, north], [west, north], [west, south]]] } } } },
   { projection: { _id: 0 } },

@@ -32,7 +32,8 @@ function isItinerary(value: unknown): value is Itinerary {
     itinerary.likes.every((userId) => typeof userId === "string") &&
     typeof itinerary.likesCount === "number" &&
     Array.isArray(itinerary.items) &&
-    itinerary.items.every(isItineraryItem)
+    itinerary.items.every(isItineraryItem) &&
+    (itinerary.images === undefined || (Array.isArray(itinerary.images) && itinerary.images.every((image) => image && typeof image.url === "string" && typeof image.publicId === "string")))
   );
 }
 
@@ -221,6 +222,12 @@ export default function ItineraryPage({ id }: { id: string }) {
             </div>
           </div>
         </header>
+
+        {(itinerary.images?.length ?? 0) > 0 && (
+          <section className="mb-6 grid grid-cols-2 gap-3 rounded-md border border-gray-200 bg-white p-5 shadow-sm sm:grid-cols-3 sm:p-6">
+            {itinerary.images?.map((image, index) => <img key={image.publicId} src={image.url} alt={`${itinerary.title} image ${index + 1}`} className="aspect-video w-full rounded-lg object-cover" />)}
+          </section>
+        )}
 
         <div className="space-y-6">
           <section className="rounded-md border border-gray-200 bg-white p-5 shadow-sm sm:p-6">

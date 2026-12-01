@@ -16,6 +16,11 @@ export interface ItineraryItem {
   updatedAt: string;
 }
 
+export interface ItineraryImage {
+  url: string;
+  publicId: string;
+}
+
 export interface Itinerary {
   id: string;
 
@@ -23,6 +28,7 @@ export interface Itinerary {
   title: string;
   description: string;
   items: ItineraryItem[]; // embedded
+  images?: ItineraryImage[];
   likes: string[]; // array of user ids
   likesCount: number; // for sorting by likes
   copiedFrom: string | null; // itinerary id
@@ -38,4 +44,5 @@ export interface CreateItineraryBody {
   title: string;
   description: string;
   items: NewItineraryItem[];
+  images?: Array<string | ItineraryImage>;
 }

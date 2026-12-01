@@ -48,6 +48,7 @@ export default function ItineraryCard({
   const [firstItem, secondItem] = [...itinerary.items].sort(
     (a, b) => a.order - b.order,
   );
+  const coverImage = itinerary.images?.[0]?.url;
 
   return (
     <div className="relative w-full rounded bg-white">
@@ -60,6 +61,7 @@ export default function ItineraryCard({
         href={`/itineraries/${itinerary.id}`}
         className="block cursor-pointer rounded px-5 pb-5 pt-3"
       >
+        {coverImage && <img src={coverImage} alt="" className="mb-4 aspect-video w-full rounded-lg object-cover" />}
         <h3 className="line-clamp-1 text-lg font-bold text-gray-900">
           {itinerary.title}
         </h3>
