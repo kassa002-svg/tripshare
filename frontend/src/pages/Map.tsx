@@ -57,6 +57,8 @@ function ItineraryBuilder() {
   const [selectedPhoto, setSelectedPhoto] = useState<placePhoto | null>(null);
   const [existingImages, setExistingImages] = useState<ItineraryImage[]>([]);
   const [newImages, setNewImages] = useState<string[]>([]);
+  const [description, setDescritpion] = useState("");
+
   const map = useMap();
 
   async function handleMapClick(event: MapMouseEvent) {
@@ -113,6 +115,7 @@ function ItineraryBuilder() {
     setError("");
     setEditingId(null);
     setPanel("closed");
+    setDescritpion("");
   }
 
   function startCustomize(itinerary: Itinerary){
@@ -126,6 +129,7 @@ function ItineraryBuilder() {
     })));
 
     setTitle(itinerary.title);
+    setDescritpion(itinerary.description);
     setExistingImages([]);
     setNewImages([]);
     setEditingId(null);
@@ -240,7 +244,9 @@ function ItineraryBuilder() {
       description: item.description,
       location: toLatLng(item.location),
     })));
+
     setTitle(itinerary.title);
+    setDescritpion(itinerary.description);
     setExistingImages(itinerary.images ?? []);
     setNewImages([]);
     setEditingId(itinerary.id);
@@ -278,7 +284,7 @@ function ItineraryBuilder() {
     const images = editingId ? [...existingImages, ...newImages] : newImages;
     const body: CreateItineraryBody = {
       title: title.trim(),
-      description: "",
+      description: description.trim(),
       items: stops,
       images,
     };
@@ -344,6 +350,8 @@ function ItineraryBuilder() {
             setTitle(newTitle);
             setError("");
           }}
+          description={description}
+          onDescriptionChange={setDescritpion}
           onRemoveStop={removeStop}
           onSave={saveItinerary}
           onClose={resetItinerary}
@@ -431,9 +439,11 @@ type ItinerarySidebarProps = {
   onRemoveStop: (index: number) => void;
   onExistingImagesChange: (images: ItineraryImage[]) => void;
   onNewImagesChange: (images: string[]) => void;
+  description: string;
+  onDescriptionChange: (description: string) => void;
 };
 
-function ItinerarySidebar({ heading, title, stops, existingImages, newImages, error, onRemoveStop, onTitleChange, onSave, onClose, onExistingImagesChange, onNewImagesChange }: ItinerarySidebarProps) {
+function ItinerarySidebar({ heading, title, description, stops, existingImages, newImages, error, onDescriptionChange, onRemoveStop, onTitleChange, onSave, onClose, onExistingImagesChange, onNewImagesChange }: ItinerarySidebarProps) {
   return (
     <aside className="sidebar">
       <div className="sidebar-header">
@@ -469,6 +479,15 @@ function ItinerarySidebar({ heading, title, stops, existingImages, newImages, er
         newImages={newImages}
         onExistingImagesChange={onExistingImagesChange}
         onNewImagesChange={onNewImagesChange}
+      />
+
+      <textarea
+        className="sidebar-description-input"
+        placeholder="Add a description to your itinerary for other users to see!"
+        value={description}
+        rows={4}
+        maxLength={500}
+        onChange={(e) => onDescriptionChange(e.target.value)}
       />
 
       <button className="btn-primary btn-full" onClick={onSave}>
@@ -524,6 +543,9 @@ function SearchCard({ itinerary, onEdit, onDelete, onCustomize }: SearchCardProp
   return (
     <div className="search-card">
       <p className="search-card-title">{itinerary.title}</p>
+      {itinerary.description && (
+        <p className="search-card-description">{itinerary.description}</p>
+      )}
       <ol className="sidebar-stops">
         {itinerary.items.map((item) => (
           <li key={item.id}>{item.name}</li>

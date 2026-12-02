@@ -230,3 +230,27 @@
   color: inherit;
   text-decoration: underline;
 }
+
+.sidebar-description-input {
+  width: 100%;
+  min-height: 90px;
+  padding: 8px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  resize: vertical;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.sidebar-description-input::placeholder {
+  color: #9ca3af;
+}
+
+.search-card-description {
+  margin-bottom: 6px;
+  color: #6b7280;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
