@@ -69,8 +69,8 @@ export function Friend() {
                 <h1 className="text-3xl font-bold text-gray-950">Friends</h1>
                 <form onSubmit={searchUsers} className="mt-6 flex gap-2">
                     <label htmlFor="friend-search" className="sr-only">Search travelers</label>
-                    <input id="friend-search" value={searchText} onChange={(event) => setSearchText(event.target.value)} placeholder="Search by display name" className="min-w-0 flex-1 rounded border border-gray-300 bg-white px-3 py-2 text-gray-900" />
-                    <button type="submit" className="rounded bg-gray-950 px-4 py-2 text-white">Search</button>
+                    <input id="friend-search" value={searchText} onChange={(event) => setSearchText(event.target.value)} placeholder="Search by display name" className="min-w-0 flex-1 rounded border border-gray-300 bg-white px-3 py-2 text-gray-900 placeholder:text-gray-400" />
+                    <button type="submit" className="rounded bg-gray-950 px-4 py-2 text-white hover:bg-white hover:text-black duration-200 cursor-pointer border-black border-1">Search</button>
                 </form>
                 {loading && <p className="mt-6">Loading</p>}
                 {error && <p className="mt-6" role="alert">{error}</p>}
