@@ -51,7 +51,7 @@ export default function ItineraryCard({
   const coverImage = itinerary.images?.[0]?.url;
 
   return (
-    <div className="relative w-full rounded bg-white shadow-xl">
+    <div className="relative w-full rounded bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
       {authorName && (
         <div className="px-5 pt-5 text-sm text-gray-500">
           By <a href={`/profile/${itinerary.authorId}`} className="font-medium text-gray-700 hover:underline">{authorName}</a>

@@ -8,6 +8,7 @@
   font-size: 28px;
   font-weight: 700;
   color: #1a1a1a;
+  margin-bottom: 7px;
 }
 
 .profileSubtitle {
@@ -120,13 +121,13 @@
   background: #1a1a1a;
   border-color: #1a1a1a;
   color: white;
-  transition: background-color 0.2s ease;
+  transition: background-color 0.15s ease;
 }
 
 .profileActions a:hover,
 .profileActions button:hover {
-  background: white;
-  color: #1a1a1a;
+  background: rgb(59, 59, 59);
+  color: white;
 }
 
 .profilePublishedTrips {

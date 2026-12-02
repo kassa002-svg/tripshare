@@ -1,6 +1,6 @@
 import ItineraryCard from "@/components/IteneraryCard";
 import ProfileNavbar from "@/components/ProfileNavbar";
-import type { Itinerary } from "backend/models/Itinerary";
+import type { Itinerary } from "../../../../backend/models/Itinerary";
 import { API_BASE } from "@/apiBase";
 import { useEffect, useState } from "react";
 
