@@ -70,7 +70,7 @@ export function Friend() {
                 <form onSubmit={searchUsers} className="mt-6 flex gap-2">
                     <label htmlFor="friend-search" className="sr-only">Search travelers</label>
                     <input id="friend-search" value={searchText} onChange={(event) => setSearchText(event.target.value)} placeholder="Search by display name" className="min-w-0 flex-1 rounded border border-gray-300 bg-white px-3 py-2 text-gray-900 placeholder:text-gray-400" />
-                    <button type="submit" className="rounded bg-gray-950 px-4 py-2 text-white hover:bg-white hover:text-black duration-200 cursor-pointer border-black border-1">Search</button>
+                    <button type="submit" className="rounded bg-gray-950 px-4 py-2 text-white hover:bg-gray-700 duration-150 cursor-pointer">Search</button>
                 </form>
                 {loading && <p className="mt-6">Loading</p>}
                 {error && <p className="mt-6" role="alert">{error}</p>}
