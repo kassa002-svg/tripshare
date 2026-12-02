@@ -317,7 +317,7 @@ router.patch("/:id/map", authenticate, json({ limit: "30mb" }), async (req: Requ
       {
         $set: {
           title: body.title,
-          description: body.description || old.description,
+          description: body.description ?? old.description,
           items,
           images: imageUpdate.images,
           updatedAt: now,
