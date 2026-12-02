@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { APIProvider, InfoWindow, Map, useMap, useMapsLibrary, type MapMouseEvent, } from "@vis.gl/react-google-maps";
 import type { CreateItineraryBody, Itinerary, ItineraryImage, NewItineraryItem } from "../../../backend/models/Itinerary";
 import { API_BASE } from "@/apiBase";
@@ -132,6 +132,39 @@ function ItineraryBuilder() {
     setError("");
     setPanel("builder");
   }
+
+  useEffect(() => {
+    if (!map) return;
+
+    const customizeId = new URLSearchParams(window.location.search).get("customize");
+    if (!customizeId) return;
+
+    window.history.replaceState(null, "", "/map");
+
+    (async () => {
+      try {
+        const res = await fetch(`${API_BASE}/api/itineraries/${encodeURIComponent(customizeId)}`);
+        const data = await res.json();
+
+        if(!res.ok){
+          setPanel("builder");
+          setError(data.error ?? "Could not load that itinerary.");
+          return;
+        }
+
+        const itinerary = data as Itinerary;
+        startCustomize(itinerary);
+
+        const firstStop = itinerary.items[0];
+        if(firstStop){
+          map.panTo(toLatLng(firstStop.location));
+        }
+      } catch {
+        setPanel("builder");
+        setError("Could not reach the backend.");
+      }
+    })();
+  }, [map]);
 
   async function openSearch() {
     resetItinerary();

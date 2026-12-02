@@ -265,6 +265,15 @@ export default function ItineraryPage({ id }: { id: string }) {
                 </li>
               ))}
             </ol>
+
+            <div className="mt-6 flex justify-end">
+              <a
+                href={`/map?customize=${itinerary.id}`}
+                className="rounded-lg bg-gray-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-gray-800"
+              >
+                Customize
+              </a>
+            </div>
           </section>
 
           <Comments key={itinerary.id} itineraryId={itinerary.id} />
